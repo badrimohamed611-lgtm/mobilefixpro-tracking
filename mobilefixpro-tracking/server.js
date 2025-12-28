@@ -1,63 +1,54 @@
-const express = require('express')
-const sqlite3 = require('sqlite3').verbose()
-const { v4: uuidv4 } = require('uuid')
-const path = require('path')
+const express = require("express");
+const app = express();
+const PORT = process.env.PORT || 10000;
 
-const app = express()
-const PORT = process.env.PORT || 3000
+// بيانات تجريبية (لاحقًا نربطها بقاعدة بيانات)
+const repairs = {
+  "ABC123": {
+    name: "iPhone 11",
+    status: "قيد الإصلاح",
+    price: "300 درهم",
+    updated: "اليوم"
+  },
+  "XYZ789": {
+    name: "Samsung S21",
+    status: "جاهز للاستلام",
+    price: "250 درهم",
+    updated: "أمس"
+  }
+};
 
-const db = new sqlite3.Database('./repairs.db')
+// الصفحة الرئيسية
+app.get("/", (req, res) => {
+  res.send("MobileFixPro Tracking Server is running ✅");
+});
 
-// إنشاء الجدول
-db.run(`
-  CREATE TABLE IF NOT EXISTS repairs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    customer_name TEXT,
-    device_name TEXT,
-    status TEXT,
-    tracking_token TEXT UNIQUE,
-    created_at TEXT,
-    updated_at TEXT
-  )
-`)
+// صفحة التتبع عبر QR
+app.get("/track/:id", (req, res) => {
+  const id = req.params.id;
+  const repair = repairs[id];
 
-app.get('/track/:token', (req, res) => {
-  const token = req.params.token
+  if (!repair) {
+    return res.send("<h2>❌ رقم التتبع غير موجود</h2>");
+  }
 
-  db.get(
-    'SELECT * FROM repairs WHERE tracking_token = ?',
-    [token],
-    (err, row) => {
-      if (!row) {
-        return res.send('<h3>رمز تتبع غير صالح</h3>')
-      }
-
-      res.send(`
-        <html lang="ar" dir="rtl">
-        <head>
-          <meta charset="UTF-8" />
-          <title>تتبع حالة الجهاز</title>
-          <style>
-            body { font-family: Arial; background:#f5f5f5; padding:20px }
-            .box { background:#fff; padding:20px; max-width:400px; margin:auto; border-radius:8px }
-            h2 { text-align:center }
-          </style>
-        </head>
-        <body>
-          <div class="box">
-            <h2>حالة جهازك</h2>
-            <p><strong>العميل:</strong> ${row.customer_name}</p>
-            <p><strong>الجهاز:</strong> ${row.device_name}</p>
-            <p><strong>الحالة:</strong> ${row.status}</p>
-            <p><strong>آخر تحديث:</strong> ${row.updated_at}</p>
-          </div>
-        </body>
-        </html>
-      `)
-    }
-  )
-})
+  res.send(`
+    <html>
+      <head>
+        <title>تتبع الصيانة</title>
+        <meta charset="UTF-8" />
+      </head>
+      <body style="font-family: Arial; background:#f5f5f5; padding:20px">
+        <h2>🔧 MobileFixPro</h2>
+        <p><strong>الجهاز:</strong> ${repair.name}</p>
+        <p><strong>الحالة:</strong> ${repair.status}</p>
+        <p><strong>السعر:</strong> ${repair.price}</p>
+        <p><strong>آخر تحديث:</strong> ${repair.updated}</p>
+      </body>
+    </html>
+  `);
+});
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`)
-})
+  console.log("Server running on port", PORT);
+});
